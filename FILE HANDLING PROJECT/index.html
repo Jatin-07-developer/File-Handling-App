@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FileForge — File Manager</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f5f5f4;
+      --bg-tertiary: #eeede8;
+      --bg-success: #eaf3de;
+      --bg-danger: #fcebeb;
+      --bg-info: #e6f1fb;
+      --text-primary: #1a1a18;
+      --text-secondary: #5f5e5a;
+      --text-tertiary: #888780;
+      --text-success: #3b6d11;
+      --text-danger: #a32d2d;
+      --text-info: #185fa5;
+      --border-tertiary: rgba(0,0,0,0.12);
+      --border-secondary: rgba(0,0,0,0.22);
+      --border-success: rgba(59,109,17,0.35);
+      --border-danger: rgba(163,45,45,0.35);
+      --border-info: rgba(24,95,165,0.35);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --font-mono: 'Courier New', Courier, monospace;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1c1c1a;
+        --bg-secondary: #252523;
+        --bg-tertiary: #2e2e2b;
+        --bg-success: #173404;
+        --bg-danger: #501313;
+        --bg-info: #042c53;
+        --text-primary: #f0ede6;
+        --text-secondary: #b4b2a9;
+        --text-tertiary: #888780;
+        --text-success: #c0dd97;
+        --text-danger: #f09595;
+        --text-info: #85b7eb;
+        --border-tertiary: rgba(255,255,255,0.1);
+        --border-secondary: rgba(255,255,255,0.2);
+        --border-success: rgba(192,221,151,0.3);
+        --border-danger: rgba(240,149,149,0.3);
+        --border-info: rgba(133,183,235,0.3);
+      }
+    }
+
+    body {
+      font-family: var(--font-mono);
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .fm-wrap {
+      width: 100%;
+      max-width: 620px;
+    }
+
+    .fm-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+
+    .fm-logo {
+      width: 36px;
+      height: 36px;
+      background: var(--text-primary);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .fm-logo i {
+      color: var(--bg-primary);
+      font-size: 20px;
+    }
+
+    .fm-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .fm-sub {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-top: 1px;
+    }
+
+    .fm-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 1.25rem;
+    }
+
+    .fm-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 10px 4px;
+      border: 0.5px solid var(--border-tertiary);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      background: var(--bg-primary);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      transition: all 0.15s;
+    }
+
+    .fm-tab i { font-size: 20px; }
+
+    .fm-tab:hover {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border-color: var(--border-secondary);
+    }
+
+    .fm-tab.active {
+      background: var(--text-primary);
+      color: var(--bg-primary);
+      border-color: var(--text-primary);
+    }
+
+    .fm-panel {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border-tertiary);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+    }
+
+    .fm-panel-title {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .fm-panel-title i { font-size: 14px; }
+
+    label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-secondary);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      margin-top: 12px;
+    }
+
+    input[type="text"], textarea {
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 8px 10px;
+      border: 0.5px solid var(--border-tertiary);
+      border-radius: var(--radius-md);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus, textarea:focus {
+      border-color: var(--border-secondary);
+      box-shadow: 0 0 0 3px rgba(0,0,0,0.06);
+    }
+
+    textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+
+    .fm-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      padding: 8px 16px;
+      cursor: pointer;
+      border-radius: var(--radius-md);
+      transition: all 0.15s;
+    }
+
+    .fm-btn-primary {
+      background: var(--text-primary);
+      color: var(--bg-primary);
+      border: none;
+    }
+
+    .fm-btn-primary:hover { opacity: 0.85; }
+    .fm-btn-primary:active { transform: scale(0.98); }
+
+    .fm-btn-danger {
+      background: none;
+      color: var(--text-danger);
+      border: 0.5px solid var(--border-danger);
+    }
+
+    .fm-btn-danger:hover { background: var(--bg-danger); }
+
+    .fm-output {
+      margin-top: 14px;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border-tertiary);
+      padding: 10px 14px;
+      font-size: 12px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-all;
+      color: var(--text-secondary);
+      min-height: 36px;
+      display: none;
+    }
+
+    .fm-output.show { display: block; }
+    .fm-output.success { border-color: var(--border-success); color: var(--text-success); background: var(--bg-success); }
+    .fm-output.error { border-color: var(--border-danger); color: var(--text-danger); background: var(--bg-danger); }
+    .fm-output.info { border-color: var(--border-info); color: var(--text-info); background: var(--bg-info); }
+
+    .fm-radios {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .fm-radio {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      cursor: pointer;
+      padding: 5px 10px;
+      border: 0.5px solid var(--border-tertiary);
+      border-radius: var(--radius-md);
+      color: var(--text-secondary);
+      user-select: none;
+      transition: all 0.12s;
+    }
+
+    .fm-radio input[type="radio"] {
+      width: auto;
+      margin: 0;
+      accent-color: var(--text-primary);
+    }
+
+    .fm-radio:has(input:checked) {
+      border-color: var(--text-primary);
+      color: var(--text-primary);
+      background: var(--bg-secondary);
+    }
+
+    .fm-file-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .fm-file-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 0.5px solid var(--border-tertiary);
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      color: var(--text-primary);
+      cursor: pointer;
+      background: var(--bg-secondary);
+      transition: border-color 0.12s;
+    }
+
+    .fm-file-item:hover { border-color: var(--border-secondary); }
+
+    .fm-file-item i { color: var(--text-tertiary); font-size: 16px; }
+    .fm-file-name { flex: 1; }
+    .fm-file-size { color: var(--text-tertiary); font-size: 11px; }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<div class="fm-wrap">
+  <div class="fm-header">
+    <div class="fm-logo"><i class="ti ti-folder"></i></div>
+    <div>
+      <div class="fm-title">FileForge</div>
+      <div class="fm-sub">File Handling System</div>
+    </div>
+  </div>
+
+  <div class="fm-tabs" role="tablist">
+    <button class="fm-tab active" onclick="switchTab('create')" role="tab">
+      <i class="ti ti-file-plus"></i>create
+    </button>
+    <button class="fm-tab" onclick="switchTab('read')" role="tab">
+      <i class="ti ti-file-search"></i>read
+    </button>
+    <button class="fm-tab" onclick="switchTab('update')" role="tab">
+      <i class="ti ti-file-pencil"></i>update
+    </button>
+    <button class="fm-tab" onclick="switchTab('delete')" role="tab">
+      <i class="ti ti-file-minus"></i>delete
+    </button>
+  </div>
+
+  <!-- CREATE -->
+  <div class="fm-panel" id="tab-create">
+    <div class="fm-panel-title"><i class="ti ti-file-plus"></i>create new file</div>
+    <label>file name</label>
+    <input type="text" id="c-name" placeholder="notes.txt" />
+    <label>content</label>
+    <textarea id="c-content" placeholder="Enter file content here..."></textarea>
+    <button class="fm-btn fm-btn-primary" onclick="doCreate()">
+      <i class="ti ti-check"></i>create file
+    </button>
+    <div class="fm-output" id="c-out"></div>
+  </div>
+
+  <!-- READ -->
+  <div class="fm-panel hidden" id="tab-read">
+    <div class="fm-panel-title"><i class="ti ti-file-search"></i>read file</div>
+    <div id="r-filelist" class="fm-file-list"></div>
+    <label>or enter file name manually</label>
+    <input type="text" id="r-name" placeholder="notes.txt" />
+    <button class="fm-btn fm-btn-primary" onclick="doRead()">
+      <i class="ti ti-eye"></i>read file
+    </button>
+    <div class="fm-output" id="r-out"></div>
+  </div>
+
+  <!-- UPDATE -->
+  <div class="fm-panel hidden" id="tab-update">
+    <div class="fm-panel-title"><i class="ti ti-file-pencil"></i>update file</div>
+    <label>file name</label>
+    <input type="text" id="u-name" placeholder="notes.txt" />
+    <label>operation</label>
+    <div class="fm-radios">
+      <label class="fm-radio"><input type="radio" name="u-op" value="rename" checked> rename</label>
+      <label class="fm-radio"><input type="radio" name="u-op" value="append"> append</label>
+      <label class="fm-radio"><input type="radio" name="u-op" value="overwrite"> overwrite</label>
+    </div>
+    <div id="u-rename-row">
+      <label>new file name</label>
+      <input type="text" id="u-newname" placeholder="new-name.txt" />
+    </div>
+    <div id="u-content-row" class="hidden">
+      <label>content</label>
+      <textarea id="u-content" placeholder="Enter content..."></textarea>
+    </div>
+    <button class="fm-btn fm-btn-primary" onclick="doUpdate()">
+      <i class="ti ti-refresh"></i>apply update
+    </button>
+    <div class="fm-output" id="u-out"></div>
+  </div>
+
+  <!-- DELETE -->
+  <div class="fm-panel hidden" id="tab-delete">
+    <div class="fm-panel-title"><i class="ti ti-file-minus"></i>delete file</div>
+    <div id="d-filelist" class="fm-file-list"></div>
+    <label>or enter file name manually</label>
+    <input type="text" id="d-name" placeholder="notes.txt" />
+    <button class="fm-btn fm-btn-danger" onclick="doDelete()">
+      <i class="ti ti-trash"></i>delete file
+    </button>
+    <div class="fm-output" id="d-out"></div>
+  </div>
+</div>
+
+<script>
+  let vfs = {};
+  try { vfs = JSON.parse(localStorage.getItem('fileforge_vfs') || '{}'); } catch(e) { vfs = {}; }
+
+  function save() {
+    try { localStorage.setItem('fileforge_vfs', JSON.stringify(vfs)); } catch(e) {}
+  }
+
+  function out(id, msg, type) {
+    const el = document.getElementById(id);
+    el.textContent = msg;
+    el.className = 'fm-output show ' + (type || '');
+  }
+
+  function switchTab(name) {
+    ['create','read','update','delete'].forEach(t => {
+      document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+    });
+    document.querySelectorAll('.fm-tab').forEach((btn, i) => {
+      const names = ['create','read','update','delete'];
+      btn.classList.toggle('active', names[i] === name);
+      btn.setAttribute('aria-selected', names[i] === name);
+    });
+    if (name === 'read') renderFileList('r-filelist', selectForRead);
+    if (name === 'delete') renderFileList('d-filelist', selectForDelete);
+  }
+
+  function renderFileList(containerId, clickFn) {
+    const el = document.getElementById(containerId);
+    const files = Object.keys(vfs);
+    if (!files.length) {
+      el.innerHTML = '<div style="font-size:12px;color:var(--text-tertiary);padding:4px 0;">no files yet</div>';
+      return;
+    }
+    el.innerHTML = files.map(f => {
+      const size = new Blob([vfs[f]]).size;
+      return `<div class="fm-file-item" onclick="${clickFn.name}('${f}')">
+        <i class="ti ti-file"></i>
+        <span class="fm-file-name">${f}</span>
+        <span class="fm-file-size">${size}B</span>
+      </div>`;
+    }).join('');
+  }
+
+  function selectForRead(name) { document.getElementById('r-name').value = name; }
+  function selectForDelete(name) { document.getElementById('d-name').value = name; }
+
+  function doCreate() {
+    const name = document.getElementById('c-name').value.trim();
+    const content = document.getElementById('c-content').value;
+    if (!name) return out('c-out', '⚠ please enter a file name.', 'error');
+    if (vfs[name] !== undefined) return out('c-out', `✗ "${name}" already exists.`, 'error');
+    vfs[name] = content;
+    save();
+    out('c-out', `✓ "${name}" created successfully (${new Blob([content]).size} bytes).`, 'success');
+    document.getElementById('c-name').value = '';
+    document.getElementById('c-content').value = '';
+  }
+
+  function doRead() {
+    const name = document.getElementById('r-name').value.trim();
+    if (!name) return out('r-out', '⚠ please enter a file name.', 'error');
+    if (vfs[name] === undefined) return out('r-out', `✗ "${name}" does not exist.`, 'error');
+    out('r-out', vfs[name] || '(empty file)', 'info');
+  }
+
+  function doUpdate() {
+    const name = document.getElementById('u-name').value.trim();
+    const op = document.querySelector('input[name="u-op"]:checked').value;
+    if (!name) return out('u-out', '⚠ please enter a file name.', 'error');
+    if (vfs[name] === undefined) return out('u-out', `✗ "${name}" does not exist.`, 'error');
+
+    if (op === 'rename') {
+      const newName = document.getElementById('u-newname').value.trim();
+      if (!newName) return out('u-out', '⚠ please enter a new file name.', 'error');
+      if (vfs[newName] !== undefined) return out('u-out', `✗ "${newName}" already exists.`, 'error');
+      vfs[newName] = vfs[name];
+      delete vfs[name];
+      save();
+      out('u-out', `✓ renamed "${name}" → "${newName}".`, 'success');
+      document.getElementById('u-name').value = '';
+    } else if (op === 'append') {
+      const data = document.getElementById('u-content').value;
+      vfs[name] = vfs[name] + '\n' + data;
+      save();
+      out('u-out', `✓ content appended to "${name}".`, 'success');
+    } else if (op === 'overwrite') {
+      const data = document.getElementById('u-content').value;
+      vfs[name] = data;
+      save();
+      out('u-out', `✓ "${name}" overwritten successfully.`, 'success');
+    }
+  }
+
+  function doDelete() {
+    const name = document.getElementById('d-name').value.trim();
+    if (!name) return out('d-out', '⚠ please enter a file name.', 'error');
+    if (vfs[name] === undefined) return out('d-out', `✗ "${name}" does not exist.`, 'error');
+    delete vfs[name];
+    save();
+    out('d-out', `✓ "${name}" deleted.`, 'success');
+    document.getElementById('d-name').value = '';
+    renderFileList('d-filelist', selectForDelete);
+  }
+
+  document.querySelectorAll('input[name="u-op"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      const op = document.querySelector('input[name="u-op"]:checked').value;
+      document.getElementById('u-rename-row').classList.toggle('hidden', op !== 'rename');
+      document.getElementById('u-content-row').classList.toggle('hidden', op === 'rename');
+    });
+  });
+</script>
+
+</body>
+</html>
